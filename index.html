@@ -104,11 +104,8 @@ body.game-playing{overflow:hidden;position:fixed;width:100%;height:100%;overscro
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-// Keep the document still while a game is open; only game controls receive touch input.
 let gameScrollY=0;const gameScrollLock=()=>{const on=$('gameScreen')?.classList.contains('active');if(on&&!document.body.classList.contains('game-playing')){gameScrollY=window.scrollY;document.body.style.top=`-${gameScrollY}px`;document.body.classList.add('game-playing')}else if(!on&&document.body.classList.contains('game-playing')){document.body.classList.remove('game-playing');document.body.style.top='';window.scrollTo(0,gameScrollY)}};
 
-
-// Keep accidental pinch/double-tap zoom from interrupting gameplay on touch devices.
 document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
 document.addEventListener("touchmove",e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 let lastTouchEnd=0;document.addEventListener("touchend",e=>{const now=Date.now();if(now-lastTouchEnd<=280)e.preventDefault();lastTouchEnd=now},{passive:false});
@@ -164,7 +161,7 @@ function renderAvatars(){const list=avatarData[avatarTab];$("avatarGrid").innerH
 function chooseAvatar(src){selectedAvatar=src;uploadedPhoto="";renderAvatars()}
 $("photoUpload").addEventListener("change",e=>{const file=e.target.files[0];if(!file)return;if(!file.type.startsWith("image/")){toast("Please choose an image.");return}if(file.size>2*1024*1024){toast("Choose a photo smaller than 2 MB.");return}const reader=new FileReader();reader.onload=()=>{uploadedPhoto=reader.result;selectedAvatar=uploadedPhoto;$("avatarGrid").innerHTML=`<div style="grid-column:1/-1;text-align:center"><img src="${uploadedPhoto}" style="width:90px;height:90px;object-fit:cover;border-radius:14px;border:2px solid var(--cyan)"><p style="margin-top:7px;color:var(--cyan)">PHOTO SELECTED</p></div>`};reader.readAsDataURL(file)});
 function saveProfile(){const n=$("nameInput").value.trim();if(!n){toast("Enter a player name.");return}playerName=n.slice(0,18);playerAvatar=selectedAvatar;localStorage.setItem("fv_name",playerName);localStorage.setItem("fv_avatar",playerAvatar);updateProfile();closeProfile();toast("Profile saved!")}
-function tic(){let b=Array(9).fill(""),done=false;const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];$("gameArea").innerHTML=`<div style="max-width:380px;margin:auto;text-align:center"><h3 style="color:var(--cyan);margin-bottom:14px">YOU VS COMPUTER</h3><div id="ticBoard" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div><p class="hint">TAP A BOX TO PLACE YOUR X</p></div>`;function result(){for(const l of wins){const [a,c,d]=l;if(b[a]&&b[a]===b[c]&&b[c]===b[d])return b[a]}return b.every(Boolean)?"D":null}function draw(){$("ticBoard").innerHTML=b.map((v,i)=>`<button onclick="ticMove(${i})" style="aspect-ratio:1;border:1px solid #49638e;background:#172644;border-radius:12px;color:${v==="X"?"#00eaff":"#ff55ba"};font-size:38px;font-weight:900">${v}</button>`).join("")}window.ticMove=i=>{if(done||b[i]||currentGame!=="tic")return;b[i]="X";draw();let r=result();if(r){done=true;r==="X"?finishGame("YOU WIN! +20 XP",20):showMessage("MATCH DRAW!");return}showMessage("COMPUTER THINKING...");timer=setTimeout(()=>{if(done||currentGame!=="tic")return;let e=b.map((v,i)=>v? -1:i).filter(i=>i>=0);b[e[Math.floor(Math.random()*e.length)]]="O";draw();r=result();if(r){done=true;r==="O"?showMessage("COMPUTER WINS! TRY AGAIN"):showMessage("MATCH DRAW!")}else showMessage("YOUR TURN!")},420)};draw();showMessage("YOUR TURN!")}
+ function tic(){let b=Array(9).fill(""),done=false;const wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];$("gameArea").innerHTML=`<div style="max-width:380px;margin:auto;text-align:center"><h3 style="color:var(--cyan);margin-bottom:14px">YOU VS COMPUTER</h3><div id="ticBoard" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div><p class="hint">TAP A BOX TO PLACE YOUR X</p></div>`;function result(){for(const l of wins){const [a,c,d]=l;if(b[a]&&b[a]===b[c]&&b[c]===b[d])return b[a]}return b.every(Boolean)?"D":null}function draw(){$("ticBoard").innerHTML=b.map((v,i)=>`<button onclick="ticMove(${i})" style="aspect-ratio:1;border:1px solid #49638e;background:#172644;border-radius:12px;color:${v==="X"?"#00eaff":"#ff55ba"};font-size:38px;font-weight:900">${v}</button>`).join("")}window.ticMove=i=>{if(done||b[i]||currentGame!=="tic")return;b[i]="X";draw();let r=result();if(r){done=true;r==="X"?finishGame("YOU WIN! +20 XP",20):showMessage("MATCH DRAW!");return}showMessage("COMPUTER THINKING...");timer=setTimeout(()=>{if(done||currentGame!=="tic")return;let e=b.map((v,i)=>v? -1:i).filter(i=>i>=0);b[e[Math.floor(Math.random()*e.length)]]="O";draw();r=result();if(r){done=true;r==="O"?showMessage("COMPUTER WINS! TRY AGAIN"):showMessage("MATCH DRAW!")}else showMessage("YOUR TURN!")},420)};draw();showMessage("YOUR TURN!")}
 function snake(){
  let body=[{x:8,y:8},{x:7,y:8},{x:6,y:8}],food={x:12,y:8},dx=1,dy=0,score=0;
  const cell=20, size=18;
@@ -180,13 +177,243 @@ function snake(){
  function step(){if(currentGame!=="snake")return;let h={x:(body[0].x+dx+size)%size,y:(body[0].y+dy+size)%size};body.unshift(h);if(food&&h.x===food.x&&h.y===food.y){score+=10;$("snakeScore").textContent=score;placeFood()}else body.pop();draw()}
  draw();timer=setInterval(step,125);showMessage("Keep playing! The snake never dies.");
 }
-function rps(){let ps=0,cs=0;$("gameArea").innerHTML=`<div style="text-align:center;padding:18px"><h2 style="color:var(--cyan)">ROCK PAPER SCISSORS</h2><div style="display:flex;justify-content:center;gap:35px;margin:22px"><div>YOU<br><b id="rpsYou" style="font-size:28px">0</b></div><div>CPU<br><b id="rpsCPU" style="font-size:28px">0</b></div></div><div id="rpsResult" style="font-size:16px;min-height:45px">Choose your move!</div></div>`;setControls(["Rock","Paper","Scissors"].map(x=>makeButton(x.toUpperCase(),"rpsMove('"+x+"')")).join(""));window.rpsMove=x=>{if(currentGame!=="rps")return;let y=["Rock","Paper","Scissors"][Math.floor(Math.random()*3)],r=x===y?"DRAW!":((x==="Rock"&&y==="Scissors")||(x==="Paper"&&y==="Rock")||(x==="Scissors"&&y==="Paper"))?"YOU WIN!":"COMPUTER WINS!";if(r==="YOU WIN!"){ps++;addXP(5)}else if(r==="COMPUTER WINS!")cs++;$("rpsYou").textContent=ps;$("rpsCPU").textContent=cs;$("rpsResult").innerHTML=x+" vs "+y+"<br><b>"+r+"</b>";if(ps>=3)finishGame("MATCH WON!",20)}}
 function memory(){let symbols=["🚀","🎮","⚡","👾","🏆","💎","🔥","🌟"],cards=[...symbols,...symbols].sort(()=>Math.random()-.5),opened=[],matched=[],moves=0,locked=false;$("gameArea").innerHTML=`<div style="max-width:430px;margin:auto;text-align:center"><h3 style="color:#c39aff">MEMORY MATCH</h3><p class="hint">MOVES: <b id="memoryMoves">0</b></p><div id="memoryBoard" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div><p class="hint">TAP TWO CARDS TO FIND A MATCH</p></div>`;function draw(){$("memoryBoard").innerHTML=cards.map((s,i)=>`<button onclick="memoryFlip(${i})" style="aspect-ratio:1;border-radius:10px;border:1px solid #65518d;background:${matched.includes(i)?"#174d43":"#202a49"};color:#fff;font-size:25px">${opened.includes(i)||matched.includes(i)?s:"?"}</button>`).join("")}window.memoryFlip=i=>{if(locked||matched.includes(i)||opened.includes(i)||currentGame!=="memory")return;opened.push(i);draw();if(opened.length===2){moves++;$("memoryMoves").textContent=moves;locked=true;if(cards[opened[0]]===cards[opened[1]]){matched.push(...opened);opened=[];locked=false;draw();if(matched.length===cards.length)finishGame("ALL PAIRS MATCHED! +30 XP",30)}else timer=setTimeout(()=>{opened=[];locked=false;draw()},650)}};draw();showMessage("Find all 8 matching pairs!")}
 function spaceShooter(){let score=0,shipX=180,bullets=[],enemies=[],over=false,lastEnemy=0,lastShot=0,targetX=shipX,down=false;$("gameArea").innerHTML=`<div style="text-align:center"><h3 style="color:var(--cyan)">SPACE SHOOTER</h3><p class="hint">SCORE: <b id="spaceScore">0</b></p><canvas id="spaceCanvas" class="game-canvas" width="360" height="440"></canvas><p class="hint">DRAG TO MOVE · AUTO FIRE ENABLED</p></div>`;let c=$("spaceCanvas"),ctx=c.getContext("2d");function pos(e){let r=c.getBoundingClientRect();targetX=Math.max(18,Math.min(342,(e.clientX-r.left)*360/r.width))}c.addEventListener("pointerdown",e=>{down=true;pos(e)});c.addEventListener("pointermove",e=>{if(down)pos(e)});c.addEventListener("pointerup",()=>down=false);c.addEventListener("pointercancel",()=>down=false);function draw(){ctx.fillStyle="#050b20";ctx.fillRect(0,0,360,440);ctx.fillStyle="#8296cc";for(let i=0;i<24;i++){let x=(i*83)%360,y=(i*137+performance.now()*.025)%440;ctx.fillRect(x,y,2,2)}ctx.fillStyle="#00eaff";ctx.beginPath();ctx.moveTo(shipX,385);ctx.lineTo(shipX-17,420);ctx.lineTo(shipX+17,420);ctx.fill();ctx.fillStyle="#ffde59";bullets.forEach(b=>ctx.fillRect(b.x-3,b.y-10,6,13));ctx.fillStyle="#ff477e";enemies.forEach(e=>{ctx.beginPath();ctx.arc(e.x,e.y,12,0,7);ctx.fill()})}function loop(t){if(over||currentGame!=="space")return;shipX+=(targetX-shipX)*.2;if(t-lastShot>300){bullets.push({x:shipX,y:380});lastShot=t}bullets.forEach(b=>b.y-=7);bullets=bullets.filter(b=>b.y>-15);if(t-lastEnemy>1000){enemies.push({x:20+Math.random()*320,y:-15});lastEnemy=t}enemies.forEach(e=>e.y+=2);bullets.forEach(b=>enemies.forEach(e=>{if(!e.dead&&Math.hypot(b.x-e.x,b.y-e.y)<17){e.dead=b.dead=true;score+=10}}));bullets=bullets.filter(b=>!b.dead);enemies=enemies.filter(e=>!e.dead);if(enemies.some(e=>e.y>420)){over=true;finishGame("GAME OVER! SCORE: "+score,Math.min(30,score));return}$("spaceScore").textContent=score;draw();requestAnimationFrame(loop)}showMessage("Drag your finger to move. Your ship fires automatically.");requestAnimationFrame(loop)}
-function pingPong(){let px=140,cpu=140,ball={x:180,y:215,vx:3,vy:3},ps=0,cs=0,running=true;$("gameArea").innerHTML=`<div style="text-align:center"><h3 style="color:var(--green)">PING PONG ARENA</h3><p class="hint">YOU <b id="pongPlayer">0</b> - <b id="pongCPU">0</b> CPU</p><canvas id="pongCanvas" class="game-canvas" width="360" height="430"></canvas><p class="hint">DRAG LEFT OR RIGHT TO MOVE YOUR PADDLE</p></div>`;let c=$("pongCanvas"),ctx=c.getContext("2d");function move(e){let r=c.getBoundingClientRect();px=Math.max(0,Math.min(280,(e.clientX-r.left)*360/r.width-40))}c.addEventListener("pointerdown",move);c.addEventListener("pointermove",move);function reset(d){ball={x:180,y:215,vx:Math.random()>.5?3:-3,vy:3*d}}function draw(){ctx.fillStyle="#0a2030";ctx.fillRect(0,0,360,430);ctx.strokeStyle="#45677c";ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(0,215);ctx.lineTo(360,215);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#ff4b9a";ctx.fillRect(cpu,18,80,10);ctx.fillStyle="#00eaff";ctx.fillRect(px,402,80,10);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(ball.x,ball.y,8,0,7);ctx.fill()}function step(){if(!running||currentGame!=="pong")return;cpu+=(ball.x-40-cpu)*.045;ball.x+=ball.vx;ball.y+=ball.vy;if(ball.x<8||ball.x>352)ball.vx*=-1;if(ball.vy>0&&ball.y>=390&&ball.x>=px-5&&ball.x<=px+85){ball.vy=-Math.abs(ball.vy)-.15;ball.vx+=(ball.x-(px+40))*.045}if(ball.vy<0&&ball.y<=28&&ball.x>=cpu-5&&ball.x<=cpu+85)ball.vy=Math.abs(ball.vy);if(ball.y>435){cs++;$("pongCPU").textContent=cs;reset(-1)}if(ball.y< -5){ps++;$("pongPlayer").textContent=ps;reset(1)}if(ps>=5){running=false;finishGame("YOU WON PING PONG!",30);return}if(cs>=5){running=false;showMessage("CPU WON! TRY AGAIN.");return}draw();requestAnimationFrame(step)}draw();showMessage("First to 5 points wins!");requestAnimationFrame(step)}
 function game2048(){let board=Array(16).fill(0),score=0,won=false;$("gameArea").innerHTML=`<div style="max-width:390px;margin:auto;text-align:center"><h3 style="color:#ffca63">2048 PUZZLE</h3><p class="hint">SCORE: <b id="2048Score">0</b></p><div id="board2048" style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;background:#27334c;padding:8px;border-radius:12px;touch-action:none"></div><p class="hint">SWIPE UP · DOWN · LEFT · RIGHT</p></div>`;function add(){let e=board.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(e.length)board[e[Math.floor(Math.random()*e.length)]]=Math.random()<.9?2:4}function draw(){const colors={0:"#17223b",2:"#344b67",4:"#426c86",8:"#8a6539",16:"#a94d39",32:"#b94b69",64:"#9b4b9b",128:"#4b76b9",256:"#4163b0",512:"#654bb9",1024:"#9c4bb9",2048:"#d09b35"};$("board2048").innerHTML=board.map(v=>`<div style="aspect-ratio:1;display:grid;place-items:center;background:${colors[v]||"#d09b35"};border-radius:7px;font-size:clamp(17px,5vw,25px);font-weight:900;color:white">${v||""}</div>`).join("");$("2048Score").textContent=score}function possible(){for(let r=0;r<4;r++)for(let c=0;c<4;c++){let i=r*4+c;if(c<3&&board[i]===board[i+1]||r<3&&board[i]===board[i+4])return true}return false}function move(dir){if(currentGame!=="2048"||won)return;let old=board.join(","),next=board.slice();for(let l=0;l<4;l++){let ids=[];for(let k=0;k<4;k++)ids.push(dir==="left"?l*4+k:dir==="right"?l*4+3-k:dir==="up"?k*4+l:(3-k)*4+l);let vals=ids.map(i=>next[i]).filter(Boolean),out=[];for(let i=0;i<vals.length;i++){if(vals[i]===vals[i+1]){out.push(vals[i]*2);score+=vals[i]*2;i++}else out.push(vals[i])}while(out.length<4)out.push(0);ids.forEach((id,k)=>next[id]=out[k])}board=next;if(old!==board.join(",")){add();draw();if(board.includes(2048)){won=true;finishGame("YOU REACHED 2048! +50 XP",50)}else if(!board.includes(0)&&!possible())showMessage("GAME OVER! FINAL SCORE: "+score)}}let sx=0,sy=0,a=$("board2048");a.addEventListener("pointerdown",e=>{sx=e.clientX;sy=e.clientY});a.addEventListener("pointerup",e=>{let dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;Math.abs(dx)>Math.abs(dy)?move(dx>0?"right":"left"):move(dy>0?"down":"up")});window.addEventListener("keydown",e=>{if(currentGame!=="2048")return;let m={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down"};if(m[e.key]){e.preventDefault();move(m[e.key])}});add();add();draw();showMessage("Swipe the tiles to combine matching numbers!")}
-
-// FUNVERSE UPDATE: wallet, daily streak, levels and new arcade games.
+ function rps(){let ps=0,cs=0,locked=false;const hands={Rock:'✊',Paper:'✋',Scissors:'✌️'};$('gameArea').innerHTML=`<div style="text-align:center;padding:12px"><h2 style="color:var(--cyan)">ROCK PAPER SCISSORS</h2><div style="display:flex;justify-content:center;gap:35px;margin:14px"><div>YOU<br><b id="rpsYou" style="font:800 28px Orbitron">0</b></div><div>CPU<br><b id="rpsCPU" style="font:800 28px Orbitron">0</b></div></div><div style="display:flex;justify-content:space-around;align-items:center;gap:8px"><div><small>YOU</small><div id="rpsPlayerHand" class="rps-hand">❔</div></div><div style="font:900 18px Orbitron;color:var(--pink)">VS</div><div><small>CPU</small><div id="rpsCpuHand" class="rps-hand">❔</div></div></div><div id="rpsCount" class="rps-count">READY?</div><div id="rpsResult" style="font-size:15px;min-height:32px">Choose your move!</div></div>`;setControls(['Rock','Paper','Scissors'].map(x=>makeButton(hands[x]+' '+x.toUpperCase(),"rpsMove('"+x+"')")).join(''));window.rpsMove=async x=>{if(locked||currentGame!=='rps')return;locked=true;const p=$('rpsPlayerHand'),c=$('rpsCpuHand'),count=$('rpsCount');p.classList.remove('reveal');c.classList.remove('reveal');p.classList.add('rps-shake');c.classList.add('rps-shake');for(const n of ['3','2','1','SHOOT!']){if(currentGame!=='rps')return;count.textContent=n;await new Promise(r=>setTimeout(r,430))}const y=['Rock','Paper','Scissors'][Math.floor(Math.random()*3)];p.innerHTML='<span class="hand-emoji">'+hands[x]+'</span>';c.innerHTML='<span class="hand-emoji">'+hands[y]+'</span>';p.classList.remove('rps-shake');c.classList.remove('rps-shake');p.classList.add('reveal');c.classList.add('reveal');const result=x===y?'DRAW!':((x==='Rock'&&y==='Scissors')||(x==='Paper'&&y==='Rock')||(x==='Scissors'&&y==='Paper'))?'YOU WIN!':'CPU WINS!';if(result==='YOU WIN!'){ps++;addXP(5)}else if(result==='CPU WINS!')cs++;$('rpsYou').textContent=ps;$('rpsCPU').textContent=cs;$('rpsResult').textContent=result+' · '+x+' vs '+y;count.textContent='';if(ps>=3){finishGame('MATCH WON!',20)}locked=false}}
+function pingPong(){let px=140,cpu=140,ball={x:180,y:215,vx:3,vy:3},ps=0,lives=3,running=true,points=0;$('gameArea').innerHTML=`<div style="text-align:center"><h3 style="color:var(--green)">PING PONG ARENA</h3><p class="hint">POINTS: <b id="pongPlayer">0</b> · CPU <b id="pongCPU">0</b></p><p class="life-row" id="pongLives">♥ ♥ ♥</p><canvas id="pongCanvas" class="game-canvas" width="360" height="430"></canvas><p class="hint">DRAG LEFT OR RIGHT · YOU HAVE 3 LIVES</p></div>`;let c=$('pongCanvas'),ctx=c.getContext('2d');function move(e){let r=c.getBoundingClientRect();px=Math.max(0,Math.min(280,(e.clientX-r.left)*360/r.width-40))}c.addEventListener('pointerdown',move);c.addEventListener('pointermove',move);function reset(d){ball={x:180,y:215,vx:Math.random()>.5?3:-3,vy:3*d}}function draw(){ctx.fillStyle='#071a2a';ctx.fillRect(0,0,360,430);ctx.strokeStyle='#3b6379';ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(0,215);ctx.lineTo(360,215);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ff4b9a';ctx.shadowColor='#ff4b9a';ctx.shadowBlur=12;ctx.fillRect(cpu,18,80,11);ctx.fillStyle='#00eaff';ctx.shadowColor='#00eaff';ctx.fillRect(px,402,80,11);ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,8,0,Math.PI*2);ctx.fill()}function step(){if(!running||currentGame!=='pong')return;cpu+=(ball.x-40-cpu)*.045;ball.x+=ball.vx;ball.y+=ball.vy;if(ball.x<8||ball.x>352)ball.vx*=-1;if(ball.vy>0&&ball.y>=390&&ball.x>=px-5&&ball.x<=px+85){ball.vy=-Math.abs(ball.vy)-.12;ball.vx+=(ball.x-(px+40))*.045;points++;$('pongPlayer').textContent=points}if(ball.vy<0&&ball.y<=28&&ball.x>=cpu-5&&ball.x<=cpu+85)ball.vy=Math.abs(ball.vy);if(ball.y>435){lives--;$('pongLives').textContent='♥ '.repeat(lives)+'♡ '.repeat(3-lives);$('pongCPU').textContent=Number($('pongCPU').textContent)+1;if(lives<=0){running=false;finishGame('OUT OF LIVES · POINTS '+points,Math.min(30,points));return}reset(-1)}if(ball.y< -5){$('pongPlayer').textContent=Number($('pongPlayer').textContent)+1;reset(1)}draw();requestAnimationFrame(step)}draw();showMessage('Save the ball! Missing it costs one life.');requestAnimationFrame(step)}
+function brickBreaker(){let paddle=140,ball={x:180,y:330,vx:2.8,vy:-3.2},bricks=[],score=0,lives=3,running=true;for(let r=0;r<5;r++)for(let c=0;c<8;c++)bricks.push({x:8+c*44,y:35+r*23,w:39,h:15,on:true,color:['#00dfff','#a66bff','#ff5aa5','#ffc857','#43dda5'][r]});$('gameArea').innerHTML=`<div style="text-align:center"><h3 style="color:var(--cyan)">BRICK BREAKER</h3><p class="hint">SCORE <b id="brickScore">0</b> · LIVES <b id="brickLives">3</b></p><canvas id="brickCanvas" class="game-canvas" width="360" height="430"></canvas><p class="hint">DRAG TO MOVE THE PADDLE</p></div>`;const c=$('brickCanvas'),ctx=c.getContext('2d');function move(e){let r=c.getBoundingClientRect();paddle=Math.max(0,Math.min(280,(e.clientX-r.left)*360/r.width-40))}c.addEventListener('pointerdown',move);c.addEventListener('pointermove',move);function reset(){ball={x:180,y:330,vx:Math.random()>.5?2.8:-2.8,vy:-3.2}}function draw(){ctx.fillStyle='#071323';ctx.fillRect(0,0,360,430);bricks.forEach(b=>{if(b.on){ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h)}});ctx.fillStyle='#00eaff';ctx.fillRect(paddle,395,80,10);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,7,0,7);ctx.fill()}function loop(){if(!running||currentGame!=='brick')return;ball.x+=ball.vx;ball.y+=ball.vy;if(ball.x<7||ball.x>353)ball.vx*=-1;if(ball.y<7)ball.vy=Math.abs(ball.vy);if(ball.vy>0&&ball.y>385&&ball.x>paddle-7&&ball.x<paddle+87){ball.vy=-Math.abs(ball.vy);ball.vx+=(ball.x-(paddle+40))*.035}for(const b of bricks){if(b.on&&ball.x>b.x&&ball.x<b.x+b.w&&ball.y>b.y&&ball.y<b.y+b.h){b.on=false;ball.vy*=-1;score+=10;$('brickScore').textContent=score;break}}if(ball.y>435){lives--;$('brickLives').textContent=lives;if(!lives){running=false;finishGame('BRICK BREAKER OVER',Math.min(30,score));return}reset()}if(bricks.every(b=>!b.on)){running=false;finishGame('ALL BRICKS CLEARED!',50);return}draw();requestAnimationFrame(loop)}draw();showMessage('Break all the bricks. You have 3 lives.');requestAnimationFrame(loop)}
+ function carromBoard(){
+  const W=520,H=520,coins=[];
+  let striker={x:260,y:438,vx:0,vy:0,r:16},aim=null,shots=0,active=true,turn=0,scores=[0,0],shotInProgress=false;
+  let mode='cpu',computerThinking=false;
+  const pockets=[{x:57,y:57},{x:463,y:57},{x:57,y:463},{x:463,y:463}];
+  function resetCoins(){
+    coins.length=0;
+    for(let i=0;i<18;i++){
+      const a=i*Math.PI/9,ring=i<9?1:2,rad=ring===1?22:44;
+      coins.push({x:260+Math.cos(a)*rad,y:260+Math.sin(a)*rad,vx:0,vy:0,r:12,color:i%2===0?'ivory':'black',queen:false});
+    }
+    coins.push({x:260,y:260,vx:0,vy:0,r:13,color:'red',queen:true});
+  }
+  resetCoins();
+  $('gameArea').innerHTML=`<div class="carrom-wrap" style="width:100%;max-width:620px;margin:auto;text-align:center;color:#f7e8c5">
+    <div style="display:flex;gap:9px;margin:4px 0 12px">
+      <button id="carromCpuMode" class="control-btn" style="flex:1;border-color:#d9ad62;background:linear-gradient(135deg,#76502d,#3b2416);font-size:11px">VS COMPUTER</button>
+      <button id="carromTwoMode" class="control-btn" style="flex:1;font-size:11px">2 PLAYERS</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 2px;padding:0 4px">
+      <b id="carromTurn" style="font-size:12px;color:#f5d27a">YOUR TURN</b>
+      <span style="font-size:10px;color:#d6c4a3">YOU <b id="carromP1" style="color:#fff">0</b> · <span id="carromOpponent">CPU</span> <b id="carromP2" style="color:#fff">0</b></span>
+    </div>
+    <div style="padding:6px;background:linear-gradient(145deg,#4a2c18,#8b5a2b,#3a2010);border:3px solid #c9944d;border-radius:14px;box-shadow:0 12px 28px #0009,inset 0 0 0 2px #f1c887">
+      <canvas id="carromCanvas" width="520" height="520" aria-label="Carrom board" style="display:block;width:100%;height:auto;aspect-ratio:1/1;border-radius:6px;touch-action:none"></canvas>
+    </div>
+    <div style="margin:10px 4px 4px;padding:10px 12px;background:linear-gradient(135deg,#1a1410,#2e2116);border:1px solid #7a5530;border-radius:10px">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#f1d7a6;margin-bottom:6px"><b>STRIKER POSITION</b><span>← MOVE →</span></div>
+      <input id="carromPosition" type="range" min="145" max="375" value="260" style="width:100%;accent-color:#e8bd79;touch-action:pan-x;height:22px">
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:#c6a77b;margin-top:3px"><span>LEFT</span><span>CENTER</span><span>RIGHT</span></div>
+    </div>
+    <p class="hint" style="color:#e7d0aa;font-size:10px;margin:8px 0 0">Drag back from striker & release to shoot</p>
+  </div>`;
+  const c=$('carromCanvas'),ctx=c.getContext('2d'),slider=$('carromPosition');
+  function placeStriker(){striker.x=260;striker.y=turn===0?438:82;striker.vx=0;striker.vy=0;slider.value=260;}
+  function moving(){return [striker,...coins].some(o=>Math.abs(o.vx)+Math.abs(o.vy)>.07)}
+  function setMode(m){mode=m;turn=0;scores=[0,0];shots=0;active=true;shotInProgress=false;resetCoins();
+    $('carromCpuMode').style.background=m==='cpu'?'linear-gradient(135deg,#76502d,#3b2416)':'#182a49';
+    $('carromTwoMode').style.background=m==='two'?'linear-gradient(135deg,#76502d,#3b2416)':'#182a49';
+    $('carromOpponent').textContent=m==='cpu'?'CPU':'P2';$('carromP1').textContent='0';$('carromP2').textContent='0';$('carromTurn').textContent='YOUR TURN';placeStriker();draw();}
+  $('carromCpuMode').onclick=()=>setMode('cpu');$('carromTwoMode').onclick=()=>setMode('two');
+  slider.addEventListener('input',()=>{if(!active||moving()||computerThinking||(mode==='cpu'&&turn===1))return;striker.x=Number(slider.value);draw();});
+  function drawCoin(o){
+    ctx.save();
+    // Realistic shadow
+    ctx.shadowColor='rgba(20,10,5,0.65)';ctx.shadowBlur=8;ctx.shadowOffsetY=4;
+    // Glossy gradient
+    const g=ctx.createRadialGradient(o.x-o.r*0.4,o.y-o.r*0.45,o.r*0.1,o.x,o.y,o.r*1.15);
+    if(o.color==='black'){
+      g.addColorStop(0,'#b8b8b8');g.addColorStop(0.15,'#6e6e6e');g.addColorStop(0.4,'#2a2a2a');g.addColorStop(0.75,'#0d0d0d');g.addColorStop(1,'#000');
+    }else if(o.color==='red'){
+      g.addColorStop(0,'#ffd0c4');g.addColorStop(0.18,'#ff6b5c');g.addColorStop(0.45,'#e01f2d');g.addColorStop(0.75,'#8a0a18');g.addColorStop(1,'#4a0008');
+    }else{
+      g.addColorStop(0,'#ffffff');g.addColorStop(0.18,'#fff9e8');g.addColorStop(0.45,'#f0e3c4');g.addColorStop(0.75,'#c9b48a');g.addColorStop(1,'#8a7550');
+    }
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();
+    ctx.shadowColor='transparent';
+    // Outer ring
+    ctx.lineWidth=1.8;
+    ctx.strokeStyle=o.color==='black'?'#9a9a9a':o.color==='red'?'#ff8878':'#fffaf0';
+    ctx.beginPath();ctx.arc(o.x,o.y,o.r-0.5,0,Math.PI*2);ctx.stroke();
+    // Inner ring (carrom detail)
+    ctx.lineWidth=1.2;
+    ctx.strokeStyle=o.color==='black'?'#444':o.color==='red'?'#b01625':'#b8a377';
+    ctx.beginPath();ctx.arc(o.x,o.y,o.r-3.5,0,Math.PI*2);ctx.stroke();
+    // Highlight
+    const hl=ctx.createRadialGradient(o.x-o.r*0.45,o.y-o.r*0.5,0,o.x-o.r*0.45,o.y-o.r*0.5,o.r*0.6);
+    hl.addColorStop(0,'rgba(255,255,255,0.85)');hl.addColorStop(0.4,'rgba(255,255,255,0.25)');hl.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=hl;
+    ctx.beginPath();ctx.arc(o.x-o.r*0.3,o.y-o.r*0.35,o.r*0.7,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // Wooden board background
+    const wood=ctx.createLinearGradient(0,0,W,H);
+    wood.addColorStop(0,'#2e1608');wood.addColorStop(0.15,'#8a4a22');wood.addColorStop(0.35,'#5a2a12');wood.addColorStop(0.55,'#a5632e');wood.addColorStop(0.75,'#5a2a12');wood.addColorStop(1,'#26120a');
+    ctx.fillStyle=wood;ctx.fillRect(0,0,W,H);
+    // Wood grain
+    for(let i=0;i<26;i++){
+      ctx.strokeStyle=i%2?'rgba(240,189,118,0.18)':'rgba(42,16,12,0.28)';
+      ctx.lineWidth=i%3===0?2:1;
+      ctx.beginPath();ctx.moveTo(8,14+i*20);ctx.bezierCurveTo(150,4+i*20,350,25+i*20,512,10+i*20);ctx.stroke();
+    }
+    // Outer gold border
+    ctx.strokeStyle='#e8b96a';ctx.lineWidth=5;ctx.strokeRect(8,8,504,504);
+    // Inner brown border
+    ctx.strokeStyle='#4a2412';ctx.lineWidth=5;ctx.strokeRect(29,29,462,462);
+    // Playing surface (cream)
+    const face=ctx.createLinearGradient(38,38,482,482);
+    face.addColorStop(0,'#f9e4b6');face.addColorStop(0.45,'#ebc991');face.addColorStop(1,'#c99a5c');
+    ctx.fillStyle=face;ctx.fillRect(43,43,434,434);
+    // Surface inner border
+    ctx.strokeStyle='#fff0c4';ctx.lineWidth=7;ctx.strokeRect(48,48,424,424);
+    ctx.strokeStyle='#7a4a26';ctx.lineWidth=2;ctx.strokeRect(61,61,398,398);
+    // Pockets
+    pockets.forEach(p=>{
+      ctx.save();
+      ctx.shadowColor='rgba(20,8,4,0.7)';ctx.shadowBlur=12;
+      ctx.fillStyle='#3a1f0f';ctx.beginPath();ctx.arc(p.x,p.y,27,0,Math.PI*2);ctx.fill();
+      ctx.shadowColor='transparent';
+      ctx.fillStyle='#050302';ctx.beginPath();ctx.arc(p.x,p.y,21,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#e8b96a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,25,0,Math.PI*2);ctx.stroke();
+      // Inner shadow
+      const pg=ctx.createRadialGradient(p.x,p.y-3,2,p.x,p.y,20);
+      pg.addColorStop(0,'#000');pg.addColorStop(0.6,'#0a0503');pg.addColorStop(1,'rgba(74,36,18,0.4)');
+      ctx.fillStyle=pg;ctx.beginPath();ctx.arc(p.x,p.y,20,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    });
+    // Center circle & star
+    ctx.strokeStyle='#8a4f28';ctx.lineWidth=2.5;
+    ctx.beginPath();ctx.arc(260,260,62,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(260,260,24,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#8a4f28';ctx.beginPath();ctx.arc(260,260,4,0,Math.PI*2);ctx.fill();
+    // Arrows around center (carrom detail)
+    for(let a=0;a<8;a++){
+      const ang=a*Math.PI/4;
+      ctx.save();ctx.translate(260,260);ctx.rotate(ang);
+      ctx.strokeStyle='#a5683a';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(0,-42);ctx.lineTo(-5,-50);ctx.lineTo(5,-50);ctx.closePath();ctx.stroke();
+      ctx.restore();
+    }
+    // Striker baselines
+    [82,438].forEach(y=>{
+      ctx.strokeStyle='#7a4a26';ctx.lineWidth=3;
+      ctx.beginPath();ctx.moveTo(115,y);ctx.lineTo(405,y);ctx.stroke();
+      [115,405].forEach(x=>{ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.stroke();});
+      ctx.beginPath();ctx.arc(260,y,9,0,Math.PI*2);ctx.stroke();
+    });
+    // Coins
+    coins.forEach(drawCoin);
+    // Striker (glossy)
+    ctx.save();
+    ctx.shadowColor='rgba(20,10,5,0.7)';ctx.shadowBlur=14;ctx.shadowOffsetY=5;
+    const sg=ctx.createRadialGradient(striker.x-7,striker.y-8,1,striker.x,striker.y,striker.r*1.1);
+    sg.addColorStop(0,'#ffffff');sg.addColorStop(0.2,'#dff8ff');sg.addColorStop(0.5,'#7accdf');sg.addColorStop(0.85,'#1c6b86');sg.addColorStop(1,'#0a3d54');
+    ctx.fillStyle=sg;
+    ctx.beginPath();ctx.arc(striker.x,striker.y,striker.r,0,Math.PI*2);ctx.fill();
+    ctx.shadowColor='transparent';
+    ctx.strokeStyle='#eafcff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(striker.x,striker.y,striker.r-0.5,0,Math.PI*2);ctx.stroke();
+    // Striker highlight
+    const shl=ctx.createRadialGradient(striker.x-6,striker.y-7,0,striker.x-6,striker.y-7,striker.r*0.7);
+    shl.addColorStop(0,'rgba(255,255,255,0.9)');shl.addColorStop(0.5,'rgba(255,255,255,0.2)');shl.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=shl;ctx.beginPath();ctx.arc(striker.x-5,striker.y-6,striker.r*0.75,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    // Aim line
+    if(aim){
+      const dx=striker.x-aim.x,dy=striker.y-aim.y,power=Math.min(1,Math.hypot(dx,dy)/115);
+      ctx.strokeStyle='rgba(255,247,223,0.9)';ctx.lineWidth=2.5;ctx.setLineDash([8,6]);
+      ctx.beginPath();ctx.moveTo(striker.x,striker.y);ctx.lineTo(striker.x+dx*1.5,striker.y+dy*1.5);ctx.stroke();
+      ctx.setLineDash([]);
+      // Power bar
+      ctx.fillStyle='rgba(140,84,42,0.85)';ctx.fillRect(24,488,152,10);
+      ctx.fillStyle=power>0.7?'#ff5c3c':power>0.4?'#ffb84a':'#8dff7a';
+      ctx.fillRect(24,488,152*power,10);
+      ctx.strokeStyle='#f9e2b9';ctx.lineWidth=1.5;ctx.strokeRect(24,488,152,10);
+    }
+  }
+  function pos(e){const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
+  c.addEventListener('pointerdown',e=>{if(!active||moving()||computerThinking||(mode==='cpu'&&turn===1))return;const q=pos(e);if(Math.hypot(q.x-striker.x,q.y-striker.y)<48){aim=q;c.setPointerCapture(e.pointerId);draw();}});
+  c.addEventListener('pointermove',e=>{if(aim){aim=pos(e);draw();}});
+  c.addEventListener('pointerup',e=>{
+    if(!aim)return;
+    const q=pos(e),dx=striker.x-q.x,dy=striker.y-q.y,len=Math.hypot(dx,dy),power=Math.min(1,len/115);
+    striker.vx=Math.max(-11,Math.min(11,dx*.105));
+    striker.vy=Math.max(-11,Math.min(11,dy*.105));
+    aim=null;
+    if(power>.04){shotInProgress=true;shots++;}
+    draw();
+  });
+  c.addEventListener('pointercancel',()=>{aim=null;draw();});
+  function computerShot(){
+    if(!active||mode!=='cpu'||turn!==1)return;
+    computerThinking=true;$('carromTurn').textContent='COMPUTER THINKING…';
+    const target=coins.slice().sort((a,b)=>Math.hypot(a.x-striker.x,a.y-striker.y)-Math.hypot(b.x-striker.x,b.y-striker.y))[0];
+    if(!target){computerThinking=false;return;}
+    const dx=target.x-striker.x,dy=target.y-striker.y,d=Math.hypot(dx,dy)||1;
+    const jitter=(Math.random()-.5)*.16;
+    striker.vx=(dx/d+jitter)*7.1;striker.vy=(dy/d+jitter)*7.1;
+    shotInProgress=true;shots++;computerThinking=false;
+  }
+  function loop(){
+    if(currentGame!=='carrom'||!active)return;
+    const all=[striker,...coins];
+    for(const o of all){
+      o.x+=o.vx;o.y+=o.vy;o.vx*=.986;o.vy*=.986;
+      if(Math.abs(o.vx)+Math.abs(o.vy)<.035)o.vx=o.vy=0;
+      if(o.x<83+o.r){o.x=83+o.r;o.vx=Math.abs(o.vx)*.86;}
+      if(o.x>437-o.r){o.x=437-o.r;o.vx=-Math.abs(o.vx)*.86;}
+      if(o.y<83+o.r){o.y=83+o.r;o.vy=Math.abs(o.vy)*.86;}
+      if(o.y>437-o.r){o.y=437-o.r;o.vy=-Math.abs(o.vy)*.86;}
+    }
+    for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){
+      const a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,min=a.r+b.r;
+      if(d<min){
+        const nx=dx/d,ny=dy/d,rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+        if(rel<0){a.vx-=rel*nx*.94;a.vy-=rel*ny*.94;b.vx+=rel*nx*.94;b.vy+=rel*ny*.94;}
+        const push=(min-d)/2;a.x-=nx*push;a.y-=ny*push;b.x+=nx*push;b.y+=ny*push;
+      }
+    }
+    for(let i=coins.length-1;i>=0;i--){
+      const o=coins[i];
+      if(pockets.some(p=>Math.hypot(o.x-p.x,o.y-p.y)<27)){
+        coins.splice(i,1);scores[turn]+=o.queen?50:10;
+        $('carromP'+(turn+1)).textContent=scores[turn];
+      }
+    }
+    if(pockets.some(p=>Math.hypot(striker.x-p.x,striker.y-p.y)<25)){
+      striker.vx=striker.vy=0;placeStriker();
+    }
+    if(!moving()&&shotInProgress){
+      shotInProgress=false;
+      turn=mode==='cpu'?(turn===0?1:0):1-turn;
+      placeStriker();
+      $('carromTurn').textContent=turn===0?'YOUR TURN':mode==='cpu'?'COMPUTER TURN':'PLAYER 2 TURN';
+      if(mode==='cpu'&&turn===1)setTimeout(computerShot,600);
+    }
+    draw();
+    if(!coins.length){
+      active=false;
+      finishGame('CARROM · '+(scores[0]===scores[1]?'DRAW':scores[0]>scores[1]?'YOU WIN!':mode==='cpu'?'COMPUTER WINS!':'PLAYER 2 WINS!'),50);
+      return;
+    }
+    requestAnimationFrame(loop);
+  }
+  setControls(makeButton('↻ RESTART',"startGame('carrom')"));
+  showMessage('Carrom Pool style · Drag striker back, aim and release!');
+  placeStriker();draw();requestAnimationFrame(loop);
+}
+ // FUNVERSE UPDATE: wallet, daily streak, levels
 let fvCoins=Math.max(0,Number(localStorage.getItem('fv_coins')||0));
 let fvOwned=JSON.parse(localStorage.getItem('fv_owned')||'[]');
 const fvShop=[{id:'frame',name:'Neon Avatar Frame',desc:'Unlock a cyan profile frame',price:35},{id:'theme',name:'Purple Profile Theme',desc:'A violet profile accent',price:50},{id:'snake',name:'Emerald Snake Skin',desc:'A special green snake look',price:25},{id:'badge',name:'TEJ Champion Badge',desc:'Show your champion status',price:75}];
@@ -197,93 +424,10 @@ function convertXP(){if(totalXP<1000){toast('You need 1000 XP to convert.');retu
 function claimDailyCoins(){const d=new Date(),key='fv_daily_coin_'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();if(localStorage.getItem(key)){toast('Daily reward already collected today.');return}localStorage.setItem(key,'yes');fvCoins+=11;saveCoins();let streak=Number(localStorage.getItem('fv_coin_streak')||0)+1;localStorage.setItem('fv_coin_streak',String(streak));$('streakText').textContent='🔥 '+streak+' DAY STREAK';toast('+11 TEJ Coins! Daily reward claimed.')}
 const oldUpdateProfile=updateProfile;
 updateProfile=function(){oldUpdateProfile();const lv=getLevel(),titles=['Rookie','Explorer','Challenger','Pro Gamer','Elite','Master','Legend','Funverse Champion'];const title=titles[Math.min(titles.length-1,Math.floor((lv-1)/5))];if($('levelTitle'))$('levelTitle').textContent=title.toUpperCase();if($('levelBadge'))$('levelBadge').textContent='★ LEVEL '+lv;if($('profileLevel'))$('profileLevel').textContent='LEVEL '+lv+' · '+title.toUpperCase()};
-// Daily coin streak display; the claim itself is always one-per-local-calendar-day.
 $('streakText').textContent='🔥 '+Number(localStorage.getItem('fv_coin_streak')||0)+' DAY STREAK';
-function rps(){let ps=0,cs=0,locked=false;const hands={Rock:'✊',Paper:'✋',Scissors:'✌️'};$('gameArea').innerHTML=`<div style="text-align:center;padding:12px"><h2 style="color:var(--cyan)">ROCK PAPER SCISSORS</h2><div style="display:flex;justify-content:center;gap:35px;margin:14px"><div>YOU<br><b id="rpsYou" style="font:800 28px Orbitron">0</b></div><div>CPU<br><b id="rpsCPU" style="font:800 28px Orbitron">0</b></div></div><div style="display:flex;justify-content:space-around;align-items:center;gap:8px"><div><small>YOU</small><div id="rpsPlayerHand" class="rps-hand">❔</div></div><div style="font:900 18px Orbitron;color:var(--pink)">VS</div><div><small>CPU</small><div id="rpsCpuHand" class="rps-hand">❔</div></div></div><div id="rpsCount" class="rps-count">READY?</div><div id="rpsResult" style="font-size:15px;min-height:32px">Choose your move!</div></div>`;setControls(['Rock','Paper','Scissors'].map(x=>makeButton(hands[x]+' '+x.toUpperCase(),"rpsMove('"+x+"')")).join(''));window.rpsMove=async x=>{if(locked||currentGame!=='rps')return;locked=true;const p=$('rpsPlayerHand'),c=$('rpsCpuHand'),count=$('rpsCount');p.classList.remove('reveal');c.classList.remove('reveal');p.classList.add('rps-shake');c.classList.add('rps-shake');for(const n of ['3','2','1','SHOOT!']){if(currentGame!=='rps')return;count.textContent=n;await new Promise(r=>setTimeout(r,430))}const y=['Rock','Paper','Scissors'][Math.floor(Math.random()*3)];p.innerHTML='<span class="hand-emoji">'+hands[x]+'</span>';c.innerHTML='<span class="hand-emoji">'+hands[y]+'</span>';p.classList.remove('rps-shake');c.classList.remove('rps-shake');p.classList.add('reveal');c.classList.add('reveal');const result=x===y?'DRAW!':((x==='Rock'&&y==='Scissors')||(x==='Paper'&&y==='Rock')||(x==='Scissors'&&y==='Paper'))?'YOU WIN!':'CPU WINS!';if(result==='YOU WIN!'){ps++;addXP(5)}else if(result==='CPU WINS!')cs++;$('rpsYou').textContent=ps;$('rpsCPU').textContent=cs;$('rpsResult').textContent=result+' · '+x+' vs '+y;count.textContent='';if(ps>=3){finishGame('MATCH WON!',20)}locked=false}}
-function pingPong(){let px=140,cpu=140,ball={x:180,y:215,vx:3,vy:3},ps=0,lives=3,running=true,points=0;$('gameArea').innerHTML=`<div style="text-align:center"><h3 style="color:var(--green)">PING PONG ARENA</h3><p class="hint">POINTS: <b id="pongPlayer">0</b> · CPU <b id="pongCPU">0</b></p><p class="life-row" id="pongLives">♥ ♥ ♥</p><canvas id="pongCanvas" class="game-canvas" width="360" height="430"></canvas><p class="hint">DRAG LEFT OR RIGHT · YOU HAVE 3 LIVES</p></div>`;let c=$('pongCanvas'),ctx=c.getContext('2d');function move(e){let r=c.getBoundingClientRect();px=Math.max(0,Math.min(280,(e.clientX-r.left)*360/r.width-40))}c.addEventListener('pointerdown',move);c.addEventListener('pointermove',move);function reset(d){ball={x:180,y:215,vx:Math.random()>.5?3:-3,vy:3*d}}function draw(){ctx.fillStyle='#071a2a';ctx.fillRect(0,0,360,430);ctx.strokeStyle='#3b6379';ctx.setLineDash([8,8]);ctx.beginPath();ctx.moveTo(0,215);ctx.lineTo(360,215);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ff4b9a';ctx.shadowColor='#ff4b9a';ctx.shadowBlur=12;ctx.fillRect(cpu,18,80,11);ctx.fillStyle='#00eaff';ctx.shadowColor='#00eaff';ctx.fillRect(px,402,80,11);ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,8,0,Math.PI*2);ctx.fill()}function step(){if(!running||currentGame!=='pong')return;cpu+=(ball.x-40-cpu)*.045;ball.x+=ball.vx;ball.y+=ball.vy;if(ball.x<8||ball.x>352)ball.vx*=-1;if(ball.vy>0&&ball.y>=390&&ball.x>=px-5&&ball.x<=px+85){ball.vy=-Math.abs(ball.vy)-.12;ball.vx+=(ball.x-(px+40))*.045;points++;$('pongPlayer').textContent=points}if(ball.vy<0&&ball.y<=28&&ball.x>=cpu-5&&ball.x<=cpu+85)ball.vy=Math.abs(ball.vy);if(ball.y>435){lives--;$('pongLives').textContent='♥ '.repeat(lives)+'♡ '.repeat(3-lives);$('pongCPU').textContent=Number($('pongCPU').textContent)+1;if(lives<=0){running=false;finishGame('OUT OF LIVES · POINTS '+points,Math.min(30,points));return}reset(-1)}if(ball.y< -5){$('pongPlayer').textContent=Number($('pongPlayer').textContent)+1;reset(1)}draw();requestAnimationFrame(step)}draw();showMessage('Save the ball! Missing it costs one life.');requestAnimationFrame(step)}
-function snake(){let body=[{x:8,y:8},{x:7,y:8},{x:6,y:8}],food={x:12,y:8},dx=1,dy=0,score=0,speed=135;const cell=20,size=18;$('gameArea').innerHTML=`<div style="width:100%;text-align:center"><h3 style="color:var(--green)">SNAKE ARENA</h3><p style="margin:5px">SCORE: <b id="snakeScore">0</b> · SPEED: <b id="snakeSpeed">1x</b></p><canvas id="snakeCanvas" class="game-canvas" width="360" height="360"></canvas><p class="hint">SWIPE TO TURN · WALLS WRAP · AVOID YOUR BODY</p></div>`;setControls(makeButton('↻ RESTART',"startGame('snake')"));const c=$('snakeCanvas'),ctx=c.getContext('2d');function change(x,y){if(x===-dx&&y===-dy)return;dx=x;dy=y}let sx=0,sy=0;c.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;c.setPointerCapture?.(e.pointerId)});c.addEventListener('pointerup',e=>{let ax=e.clientX-sx,ay=e.clientY-sy;if(Math.max(Math.abs(ax),Math.abs(ay))<12)return;Math.abs(ax)>Math.abs(ay)?change(ax>0?1:-1,0):change(0,ay>0?1:-1)});function placeFood(){let free=[];for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!body.some(p=>p.x===x&&p.y===y))free.push({x,y});food=free.length?free[Math.floor(Math.random()*free.length)]:null}function draw(){ctx.fillStyle='#071923';ctx.fillRect(0,0,360,360);ctx.strokeStyle='#163a43';for(let i=0;i<=size;i++){ctx.beginPath();ctx.moveTo(i*cell,0);ctx.lineTo(i*cell,360);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*cell);ctx.lineTo(360,i*cell);ctx.stroke()}if(food){ctx.fillStyle='#ff4c85';ctx.beginPath();ctx.arc(food.x*cell+10,food.y*cell+10,8,0,Math.PI*2);ctx.fill()}body.forEach((p,i)=>{let x=p.x*cell+10,y=p.y*cell+10;ctx.fillStyle=i?'#168c68':'#00eaff';ctx.beginPath();ctx.arc(x,y,9,0,Math.PI*2);ctx.fill();if(i===0){ctx.fillStyle='#06232a';ctx.beginPath();ctx.arc(x-3,y-3,1.8,0,7);ctx.arc(x+3,y-3,1.8,0,7);ctx.fill()}})}function end(){clearInterval(timer);timer=null;finishGame('SNAKE COLLISION · SCORE '+score,Math.min(30,score))}function step(){if(currentGame!=='snake')return;let h={x:(body[0].x+dx+size)%size,y:(body[0].y+dy+size)%size},eats=food&&h.x===food.x&&h.y===food.y,checkBody=eats?body:body.slice(0,-1);if(checkBody.some(p=>p.x===h.x&&p.y===h.y)){end();return}body.unshift(h);if(eats){score+=10;$('snakeScore').textContent=score;placeFood();if(speed>65){speed-=5;clearInterval(timer);timer=setInterval(step,speed);$('snakeSpeed').textContent=(135/speed).toFixed(1)+'x'}}else body.pop();draw()}draw();timer=setInterval(step,speed);showMessage('Eat food to grow. Your snake speeds up gradually!')}
-function brickBreaker(){let paddle=140,ball={x:180,y:330,vx:2.8,vy:-3.2},bricks=[],score=0,lives=3,running=true;for(let r=0;r<5;r++)for(let c=0;c<8;c++)bricks.push({x:8+c*44,y:35+r*23,w:39,h:15,on:true,color:['#00dfff','#a66bff','#ff5aa5','#ffc857','#43dda5'][r]});$('gameArea').innerHTML=`<div style="text-align:center"><h3 style="color:var(--cyan)">BRICK BREAKER</h3><p class="hint">SCORE <b id="brickScore">0</b> · LIVES <b id="brickLives">3</b></p><canvas id="brickCanvas" class="game-canvas" width="360" height="430"></canvas><p class="hint">DRAG TO MOVE THE PADDLE</p></div>`;const c=$('brickCanvas'),ctx=c.getContext('2d');function move(e){let r=c.getBoundingClientRect();paddle=Math.max(0,Math.min(280,(e.clientX-r.left)*360/r.width-40))}c.addEventListener('pointerdown',move);c.addEventListener('pointermove',move);function reset(){ball={x:180,y:330,vx:Math.random()>.5?2.8:-2.8,vy:-3.2}}function draw(){ctx.fillStyle='#071323';ctx.fillRect(0,0,360,430);bricks.forEach(b=>{if(b.on){ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h)}});ctx.fillStyle='#00eaff';ctx.fillRect(paddle,395,80,10);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x,ball.y,7,0,7);ctx.fill()}function loop(){if(!running||currentGame!=='brick')return;ball.x+=ball.vx;ball.y+=ball.vy;if(ball.x<7||ball.x>353)ball.vx*=-1;if(ball.y<7)ball.vy=Math.abs(ball.vy);if(ball.vy>0&&ball.y>385&&ball.x>paddle-7&&ball.x<paddle+87){ball.vy=-Math.abs(ball.vy);ball.vx+=(ball.x-(paddle+40))*.035}for(const b of bricks){if(b.on&&ball.x>b.x&&ball.x<b.x+b.w&&ball.y>b.y&&ball.y<b.y+b.h){b.on=false;ball.vy*=-1;score+=10;$('brickScore').textContent=score;break}}if(ball.y>435){lives--;$('brickLives').textContent=lives;if(!lives){running=false;finishGame('BRICK BREAKER OVER',Math.min(30,score));return}reset()}if(bricks.every(b=>!b.on)){running=false;finishGame('ALL BRICKS CLEARED!',50);return}draw();requestAnimationFrame(loop)}draw();showMessage('Break all the bricks. You have 3 lives.');requestAnimationFrame(loop)}
-function carromBoard(){
-  const W=520,H=520,coins=[];
-  let striker={x:260,y:438,vx:0,vy:0,r:16},aim=null,shots=0,active=true,turn=0,scores=[0,0],shotInProgress=false;
-  let mode='cpu',computerThinking=false;
-  const names=['YOU','COMPUTER'];
-  const pockets=[{x:57,y:57},{x:463,y:57},{x:57,y:463},{x:463,y:463}];
-  for(let i=0;i<18;i++){
-    const a=i*Math.PI/9,ring=i<9?1:2,rad=ring===1?22:44;
-    coins.push({x:260+Math.cos(a)*rad,y:260+Math.sin(a)*rad,vx:0,vy:0,r:12,color:i%2===0?'ivory':'black',queen:false});
-  }
-  coins.push({x:260,y:260,vx:0,vy:0,r:13,color:'red',queen:true});
-  $('gameArea').innerHTML=`<div class="carrom-wrap" style="width:100%;max-width:650px;margin:auto;text-align:center;color:#f7e8c5">
-    <div style="display:flex;gap:9px;margin:4px 0 12px">
-      <button id="carromCpuMode" class="control-btn" style="flex:1;border-color:#d9ad62;background:linear-gradient(135deg,#76502d,#3b2416)">VS COMPUTER</button>
-      <button id="carromTwoMode" class="control-btn" style="flex:1">2 PLAYERS</button>
-    </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 2px">
-      <b id="carromTurn" style="font-size:13px;color:#f5d27a">YOUR TURN</b>
-      <span style="font-size:11px;color:#d6c4a3">YOU <b id="carromP1">0</b> · <span id="carromOpponent">CPU</span> <b id="carromP2">0</b> · SHOTS <b id="carromShots">0</b></span>
-    </div>
-    <div style="padding:8px;background:linear-gradient(145deg,#58331e,#b8783e,#482719);border:3px solid #d6a15f;border-radius:17px;box-shadow:0 12px 28px #0009,inset 0 0 0 3px #f1c887">
-      <canvas id="carromCanvas" width="520" height="520" aria-label="Carrom board" style="display:block;width:100%;height:auto;aspect-ratio:1/1;border-radius:7px;touch-action:none"></canvas>
-    </div>
-    <div style="margin:13px 4px 4px;padding:12px 14px;background:linear-gradient(135deg,#211b16,#3a2a1c);border:1px solid #8b653c;border-radius:12px">
-      <div style="display:flex;justify-content:space-between;font-size:11px;color:#f1d7a6;margin-bottom:7px"><b>STRIKER POSITION</b><span>← MOVE →</span></div>
-      <input id="carromPosition" type="range" min="145" max="375" value="260" style="width:100%;accent-color:#e8bd79;touch-action:pan-x">
-      <div style="display:flex;justify-content:space-between;font-size:10px;color:#c6a77b;margin-top:4px"><span>LEFT</span><span>CENTER</span><span>RIGHT</span></div>
-    </div>
-    <p class="hint" style="color:#e7d0aa;font-size:11px;margin:10px 0">Drag back from the striker and release to shoot · Use slider to position</p>
-  </div>`;
-  const c=$('carromCanvas'),ctx=c.getContext('2d'),slider=$('carromPosition');
-  function placeStriker(){striker.x=260;striker.y=turn===0?438:82;striker.vx=0;striker.vy=0;slider.value=260;}
-  function moving(){return [striker,...coins].some(o=>Math.abs(o.vx)+Math.abs(o.vy)>.07)}
-  function setMode(m){mode=m;turn=0;scores=[0,0];shots=0;active=true;shotInProgress=false;coins.length=0;
-    for(let i=0;i<18;i++){const a=i*Math.PI/9,ring=i<9?1:2,rad=ring===1?22:44;coins.push({x:260+Math.cos(a)*rad,y:260+Math.sin(a)*rad,vx:0,vy:0,r:12,color:i%2===0?'ivory':'black',queen:false});}
-    coins.push({x:260,y:260,vx:0,vy:0,r:13,color:'red',queen:true});
-    $('carromCpuMode').style.background=m==='cpu'?'linear-gradient(135deg,#76502d,#3b2416)':'#182a49';
-    $('carromTwoMode').style.background=m==='two'?'linear-gradient(135deg,#76502d,#3b2416)':'#182a49';
-    $('carromOpponent').textContent=m==='cpu'?'CPU':'P2';$('carromP1').textContent='0';$('carromP2').textContent='0';$('carromShots').textContent='0';$('carromTurn').textContent='YOUR TURN';placeStriker();draw();}
-  $('carromCpuMode').onclick=()=>setMode('cpu');$('carromTwoMode').onclick=()=>setMode('two');
-  slider.addEventListener('input',()=>{if(!active||moving()||computerThinking|| (mode==='cpu'&&turn===1))return;striker.x=Number(slider.value);draw();});
-  function gradient(o){const g=ctx.createRadialGradient(o.x-o.r*.38,o.y-o.r*.42,1,o.x,o.y,o.r*1.2);
-    if(o.color==='black'){g.addColorStop(0,'#a6a6a6');g.addColorStop(.18,'#505050');g.addColorStop(.55,'#171717');g.addColorStop(.88,'#050505');g.addColorStop(1,'#000')}
-    else if(o.color==='red'){g.addColorStop(0,'#ffd2c7');g.addColorStop(.2,'#f35c50');g.addColorStop(.58,'#c20d24');g.addColorStop(.9,'#700817');g.addColorStop(1,'#42000a')}
-    else{g.addColorStop(0,'#fffef2');g.addColorStop(.2,'#fff7df');g.addColorStop(.58,'#e7d9b8');g.addColorStop(.9,'#b6a17c');g.addColorStop(1,'#776448')}return g;}
-  function drawCoin(o){ctx.save();ctx.shadowColor='#271609aa';ctx.shadowBlur=7;ctx.shadowOffsetY=4;ctx.fillStyle=gradient(o);ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();ctx.shadowColor='transparent';ctx.lineWidth=1.7;ctx.strokeStyle=o.color==='black'?'#c7c7c7':o.color==='red'?'#ffb3a4':'#fff5d8';ctx.stroke();ctx.beginPath();ctx.arc(o.x,o.y,o.r-3,0,Math.PI*2);ctx.lineWidth=1;ctx.strokeStyle=o.color==='black'?'#555':o.color==='red'?'#9d1324':'#c2ad86';ctx.stroke();ctx.restore();}
-  function draw(){ctx.clearRect(0,0,W,H);
-    let wood=ctx.createLinearGradient(0,0,W,H);wood.addColorStop(0,'#3d1c10');wood.addColorStop(.18,'#a65e2c');wood.addColorStop(.36,'#6e3519');wood.addColorStop(.58,'#bd7840');wood.addColorStop(.8,'#713719');wood.addColorStop(1,'#35190f');ctx.fillStyle=wood;ctx.fillRect(0,0,W,H);
-    for(let i=0;i<24;i++){ctx.strokeStyle=i%2?'#f0bd7650':'#2a100c55';ctx.lineWidth=i%3===0?2:1;ctx.beginPath();ctx.moveTo(8,14+i*21);ctx.bezierCurveTo(150,4+i*21,350,25+i*21,512,10+i*21);ctx.stroke();}
-    ctx.strokeStyle='#f1c47d';ctx.lineWidth=5;ctx.strokeRect(8,8,504,504);ctx.strokeStyle='#542815';ctx.lineWidth=5;ctx.strokeRect(29,29,462,462);
-    let face=ctx.createLinearGradient(38,38,482,482);face.addColorStop(0,'#f7e0b0');face.addColorStop(.45,'#e8c58b');face.addColorStop(1,'#c99a5c');ctx.fillStyle=face;ctx.fillRect(43,43,434,434);
-    ctx.strokeStyle='#fff0c4';ctx.lineWidth=8;ctx.strokeRect(48,48,424,424);ctx.strokeStyle='#85502b';ctx.lineWidth=2;ctx.strokeRect(61,61,398,398);
-    pockets.forEach(p=>{ctx.save();ctx.shadowColor='#29150d';ctx.shadowBlur=10;ctx.fillStyle='#59321d';ctx.beginPath();ctx.arc(p.x,p.y,27,0,Math.PI*2);ctx.fill();ctx.shadowColor='transparent';ctx.fillStyle='#090706';ctx.beginPath();ctx.arc(p.x,p.y,21,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#f3cc8b';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,25,0,Math.PI*2);ctx.stroke();ctx.restore();});
-    ctx.strokeStyle='#a15d31';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(260,260,61,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(260,260,24,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#a15d31';ctx.beginPath();ctx.arc(260,260,4,0,Math.PI*2);ctx.fill();
-    [82,438].forEach(y=>{ctx.strokeStyle='#99572e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(115,y);ctx.lineTo(405,y);ctx.stroke();[115,405].forEach(x=>{ctx.beginPath();ctx.arc(x,y,12,0,Math.PI*2);ctx.stroke();});ctx.beginPath();ctx.arc(260,y,9,0,Math.PI*2);ctx.stroke();});
-    coins.forEach(drawCoin);
-    ctx.save();ctx.shadowColor='#26150caa';ctx.shadowBlur=12;ctx.shadowOffsetY=5;let sg=ctx.createRadialGradient(striker.x-7,striker.y-8,1,striker.x,striker.y,striker.r);sg.addColorStop(0,'#ffffff');sg.addColorStop(.25,'#d8f5ff');sg.addColorStop(.65,'#73c5dd');sg.addColorStop(1,'#17617c');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(striker.x,striker.y,striker.r,0,Math.PI*2);ctx.fill();ctx.shadowColor='transparent';ctx.strokeStyle='#e7fbff';ctx.lineWidth=2;ctx.stroke();ctx.restore();
-    if(aim){const dx=striker.x-aim.x,dy=striker.y-aim.y,power=Math.min(1,Math.hypot(dx,dy)/115);ctx.strokeStyle='#fff7df';ctx.lineWidth=2.5;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(striker.x,striker.y);ctx.lineTo(striker.x+dx*1.5,striker.y+dy*1.5);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#8c542a';ctx.fillRect(24,490,150,9);ctx.fillStyle='#e8b866';ctx.fillRect(24,490,150*power,9);ctx.strokeStyle='#f9e2b9';ctx.strokeRect(24,490,150,9);}
-  }
-  function pos(e){const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
-  c.addEventListener('pointerdown',e=>{if(!active||moving()||computerThinking||(mode==='cpu'&&turn===1))return;const q=pos(e);if(Math.hypot(q.x-striker.x,q.y-striker.y)<48){aim=q;c.setPointerCapture(e.pointerId);draw();}});
-  c.addEventListener('pointermove',e=>{if(aim){aim=pos(e);draw();}});
-  c.addEventListener('pointerup',e=>{if(!aim)return;const q=pos(e),dx=striker.x-q.x,dy=striker.y-q.y,len=Math.hypot(dx,dy),power=Math.min(1,len/115);striker.vx=Math.max(-11,Math.min(11,dx*.105));striker.vy=Math.max(-11,Math.min(11,dy*.105));aim=null;if(power>.04){shotInProgress=true;shots++;$('carromShots').textContent=shots;}draw();});
-  c.addEventListener('pointercancel',()=>{aim=null;draw();});
-  function computerShot(){if(!active||mode!=='cpu'||turn!==1)return;computerThinking=true;$('carromTurn').textContent='COMPUTER THINKING…';
-    const target=coins.slice().sort((a,b)=>Math.hypot(a.x-striker.x,a.y-striker.y)-Math.hypot(b.x-striker.x,b.y-striker.y))[0];
-    if(!target){computerThinking=false;return;}const dx=target.x-striker.x,dy=target.y-striker.y,d=Math.hypot(dx,dy)||1;const jitter=(Math.random()-.5)*.16;striker.vx=(dx/d+jitter)*7.1;striker.vy=(dy/d+jitter)*7.1;shotInProgress=true;shots++;$('carromShots').textContent=shots;computerThinking=false;}
-  function loop(){if(currentGame!=='carrom'||!active)return;const all=[striker,...coins];
-    for(const o of all){o.x+=o.vx;o.y+=o.vy;o.vx*=.986;o.vy*=.986;if(Math.abs(o.vx)+Math.abs(o.vy)<.035)o.vx=o.vy=0;
-      if(o.x<83+o.r){o.x=83+o.r;o.vx=Math.abs(o.vx)*.86;}if(o.x>437-o.r){o.x=437-o.r;o.vx=-Math.abs(o.vx)*.86;}if(o.y<83+o.r){o.y=83+o.r;o.vy=Math.abs(o.vy)*.86;}if(o.y>437-o.r){o.y=437-o.r;o.vy=-Math.abs(o.vy)*.86;}}
-    for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||.01,min=a.r+b.r;if(d<min){const nx=dx/d,ny=dy/d,rel=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;if(rel<0){a.vx-=rel*nx*.94;a.vy-=rel*ny*.94;b.vx+=rel*nx*.94;b.vy+=rel*ny*.94;}const push=(min-d)/2;a.x-=nx*push;a.y-=ny*push;b.x+=nx*push;b.y+=ny*push;}}
-    for(let i=coins.length-1;i>=0;i--){const o=coins[i];if(pockets.some(p=>Math.hypot(o.x-p.x,o.y-p.y)<27)){coins.splice(i,1);scores[turn]+=o.queen?50:10;$('carromP'+(turn+1)).textContent=scores[turn];}}
-    if(pockets.some(p=>Math.hypot(striker.x-p.x,striker.y-p.y)<25)){striker.vx=striker.vy=0;placeStriker();}
-    if(!moving()&&shotInProgress){shotInProgress=false;turn=mode==='cpu'?(turn===0?1:0):1-turn;placeStriker();$('carromTurn').textContent=turn===0?'YOUR TURN':mode==='cpu'?'COMPUTER TURN':'PLAYER 2 TURN';if(mode==='cpu'&&turn===1)computerShot();}
-    draw();if(!coins.length){active=false;finishGame('CARROM · '+(scores[0]===scores[1]?'DRAW':scores[0]>scores[1]?'YOU WIN!':mode==='cpu'?'COMPUTER WINS!':'PLAYER 2 WINS!'),50);return;}requestAnimationFrame(loop);}
-  setControls(makeButton('↻ RESTART',"startGame('carrom')"));showMessage('Premium wooden carrom board · Slide the striker, aim and release to shoot.');placeStriker();draw();requestAnimationFrame(loop);
-}
-// Route the new eighth game through the existing fullscreen game shell.
+// Route the brick game through the existing fullscreen shell
 const previousStartGame=startGame;startGame=function(n){if(n==='brick'){clearGame();currentGame='brick';$('gameScreen').classList.add('active');$('gameTitle').textContent='BRICK BREAKER';gameScrollLock();brickBreaker();return}previousStartGame(n)};
 saveCoins();renderShop();
-
 updateProfile();updateChallengeCount();
 let deferredInstallPrompt=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstallPrompt=e});
@@ -294,4 +438,4 @@ window.addEventListener("appinstalled",dismissInstall);
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(e=>console.log("Service worker:",e)));
 </script>
 </body>
- </html>
+</html>
